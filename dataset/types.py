@@ -29,18 +29,31 @@ class Types(object):
         If the sample is an instance of an SQLAlchemy type, the type will be
         used instead.
         """
+        if sample is None:
+            return self.string
+    
         if isinstance(sample, TypeEngine):
             return sample
+    
         if isinstance(sample, bool):
             return self.boolean
-        elif isinstance(sample, int):
-            return self.bigint
-        elif isinstance(sample, float):
+    
+        if isinstance(sample, int):
+            if abs(sample) > 2147483647:  # Max value for a 32-bit integer
+                return self.bigint
+            return self.integer
+    
+        if isinstance(sample, float):
             return self.float
-        elif isinstance(sample, datetime):
+    
+        if isinstance(sample, datetime):
             return self.datetime
-        elif isinstance(sample, date):
+    
+        if isinstance(sample, date):
             return self.date
-        elif isinstance(sample, dict):
+    
+        if isinstance(sample, (dict, list)):
             return self.json
-        return self.text
+    
+        # Default to string for everything else
+        return self.string
