@@ -535,7 +535,6 @@ class Table(object):
         for column in columns:
             if not self.has_column(column):
                 return False
-        indexes = self.db.inspect.get_indexes(self.name, schema=self.db.schema)
         for index in indexes:
             idx_columns = index.get("column_names", [])
             if len(columns.intersection(idx_columns)) == len(columns):
@@ -547,7 +546,6 @@ class Table(object):
                 self._indexes.append(columns)
                 return True
         return False
-
     def create_index(self, columns, name=None, **kw):
         """Create an index to speed up queries on a table.
 
