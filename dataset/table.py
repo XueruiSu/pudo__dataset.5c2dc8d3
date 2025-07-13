@@ -421,20 +421,43 @@ class Table(object):
         return false()
 
     def _args_to_clause(self, args, clauses=()):
-        clauses = list(clauses)
+        """Convert a set of arguments into a SQLAlchemy WHERE clause.
+    
+        This method transforms both the explicitly passed clauses and the filter
+        arguments (args) into a combined SQLAlchemy clause element.
+    
+        Args:
+            args: A dictionary of filter arguments, which can include special
+                  operator suffixes using the '__' syntax.
+            clauses: A tuple of SQLAlchemy clause elements to include directly.
+    
+        Returns:
+            A SQLAlchemy clause element suitable for use in a query.
+        """
+        clause_elements = list(clauses)
         for column, value in args.items():
-            column = self._get_column_name(column)
-            if not self.has_column(column):
-                clauses.append(false())
-            elif isinstance(value, (list, tuple, set)):
-                clauses.append(self._generate_clause(column, "in", value))
-            elif isinstance(value, dict):
-                for op, op_value in value.items():
-                    clauses.append(self._generate_clause(column, op, op_value))
-            else:
-                clauses.append(self._generate_clause(column, "=", value))
-        return and_(True, *clauses)
+            if isinstance(value, ClauseElement):
+                clause_elements.append(value)
+                continue
 
+            if not self.exists:
+                continue
+
+            if '__' in column:
+                column, op = column.split('__', 1)
+            else:
+                op = '=='
+
+            column = self._get_column_name(column)
+            if column not in self.table.columns:
+                continue
+
+            clause_elements.append(self._generate_clause(column, op, value))
+
+        if not clause_elements:
+            return None
+    
+        return and_(True, *clause_elements)
     def _args_to_order_by(self, order_by):
         orderings = []
         for ordering in ensure_list(order_by):
