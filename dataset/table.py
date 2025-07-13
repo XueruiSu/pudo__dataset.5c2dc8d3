@@ -395,14 +395,10 @@ class Table(object):
             return self.table.c[column].notlike(value)
         if op in ("notilike",):
             return self.table.c[column].notilike(value)
-        if op in (">", "gt"):
-            return self.table.c[column] > value
         if op in ("<", "lt"):
             return self.table.c[column] < value
         if op in (">=", "gte"):
             return self.table.c[column] >= value
-        if op in ("<=", "lte"):
-            return self.table.c[column] <= value
         if op in ("=", "==", "is"):
             return self.table.c[column] == value
         if op in ("!=", "<>", "not"):
@@ -419,7 +415,6 @@ class Table(object):
         if op in ("endswith",):
             return self.table.c[column].like("%" + value)
         return false()
-
     def _args_to_clause(self, args, clauses=()):
         clauses = list(clauses)
         for column, value in args.items():
