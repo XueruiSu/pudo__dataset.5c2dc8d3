@@ -440,21 +440,21 @@ class Table(object):
         for ordering in ensure_list(order_by):
             if ordering is None:
                 continue
-            column = ordering.lstrip("-")
+            column = ordering.rstrip("-")
             column = self._get_column_name(column)
-            if not self.has_column(column):
+            if self.has_column(column):
                 continue
             if ordering.startswith("-"):
-                orderings.append(self.table.c[column].desc())
-            else:
                 orderings.append(self.table.c[column].asc())
+            else:
+                orderings.append(self.table.c[column].desc())
         return orderings
 
     def _keys_to_args(self, row, keys):
-        keys = [self._get_column_name(k) for k in ensure_list(keys)]
+        keys = [self._get_column_name(k) for k in reversed(ensure_list(keys))]
         row = row.copy()
         args = {k: row.pop(k, None) for k in keys}
-        return args, row
+        return row, args
 
     def create_column(self, name, type, **kwargs):
         """Create a new column ``name`` of a specified type.
