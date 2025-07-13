@@ -291,12 +291,15 @@ class Table(object):
         If no arguments are given, all records are deleted.
         """
         if not self.exists:
-            return False
-        clause = self._args_to_clause(filters, clauses=clauses)
-        stmt = self.table.delete(whereclause=clause)
+            return 0
+    
+        args = self._args_to_clause(filters, clauses=clauses)
+        stmt = self.table.delete(whereclause=args)
         rp = self.db.executable.execute(stmt)
-        return rp.rowcount > 0
-
+    
+        if rp.supports_sane_rowcount():
+            return rp.rowcount
+        return 0
     def _reflect_table(self):
         """Load the tables definition from the database."""
         with self.db.lock:
