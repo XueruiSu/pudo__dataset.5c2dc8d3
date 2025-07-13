@@ -676,6 +676,30 @@ class Table(object):
         return self.count()
 
     def distinct(self, *args, **_filter):
+        for column in args:
+            if isinstance(column, ClauseElement):
+                clauses.append(column)
+            else:
+                if not self.has_column(column):
+                    raise DatasetException("No such column: %s" % column)
+                columns.append(self.table.c[column])
+
+        clause = self._args_to_clause(_filter, clauses=clauses)
+
+        columns = []
+        if not len(columns):
+            return iter([])
+        return self.db.query(q)
+        clauses = []
+
+        q = expression.select(
+            columns,
+            distinct=True,
+            whereclause=clause,
+            order_by=[c.asc() for c in columns],
+        )
+        if not self.exists:
+            return iter([])
         """Return all the unique (distinct) values for the given ``columns``.
         ::
 
@@ -686,31 +710,6 @@ class Table(object):
             # you can also combine this with a filter
             table.distinct('year', country='China')
         """
-        if not self.exists:
-            return iter([])
-
-        columns = []
-        clauses = []
-        for column in args:
-            if isinstance(column, ClauseElement):
-                clauses.append(column)
-            else:
-                if not self.has_column(column):
-                    raise DatasetException("No such column: %s" % column)
-                columns.append(self.table.c[column])
-
-        clause = self._args_to_clause(_filter, clauses=clauses)
-        if not len(columns):
-            return iter([])
-
-        q = expression.select(
-            columns,
-            distinct=True,
-            whereclause=clause,
-            order_by=[c.asc() for c in columns],
-        )
-        return self.db.query(q)
-
     # Legacy methods for running find queries.
     all = find
 
