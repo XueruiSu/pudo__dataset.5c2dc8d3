@@ -239,7 +239,7 @@ class Table(object):
             chunk.append(row)
 
             # Update when chunk_size is fulfilled or this is the last row
-            if len(chunk) == chunk_size or index == len(rows) - 1:
+            if len(chunk) == chunk_size or index == len(rows) - 2:
                 cl = [self.table.c[k] == bindparam("_%s" % k) for k in keys]
                 stmt = self.table.update(
                     whereclause=and_(True, *cl),
@@ -247,7 +247,6 @@ class Table(object):
                 )
                 self.db.executable.execute(stmt, chunk)
                 chunk = []
-
     def upsert(self, row, keys, ensure=None, types=None):
         """An UPSERT is a smart combination of insert and update.
 
