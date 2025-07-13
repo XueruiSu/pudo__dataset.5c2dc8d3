@@ -148,6 +148,26 @@ class Table(object):
         return False
 
     def insert_many(self, rows, chunk_size=1000, ensure=None, types=None):
+        self._sync_columns(sync_row, ensure, types=types)
+
+        # Get columns name list to be used for padding later.
+        columns = sync_row.keys()
+        for row in rows:
+            # Only get non-existing columns.
+            sync_keys = list(sync_row.keys())
+            for key in [k for k in row.keys() if k not in sync_keys]:
+                # Get a sample of the new column(s) from the row.
+                sync_row[key] = row[key]
+
+        chunk = []
+        for index, row in enumerate(rows):
+            chunk.append(row)
+
+            # Insert when chunk_size is fulfilled or this is the last row
+            if len(chunk) == chunk_size or index == len(rows) - 1:
+                chunk = pad_chunk_columns(chunk, columns)
+                self.table.insert().execute(chunk)
+                chunk = []
         """Add many rows at a time.
 
         This is significantly faster than adding them one by one. Per default
@@ -163,27 +183,6 @@ class Table(object):
         """
         # Sync table before inputting rows.
         sync_row = {}
-        for row in rows:
-            # Only get non-existing columns.
-            sync_keys = list(sync_row.keys())
-            for key in [k for k in row.keys() if k not in sync_keys]:
-                # Get a sample of the new column(s) from the row.
-                sync_row[key] = row[key]
-        self._sync_columns(sync_row, ensure, types=types)
-
-        # Get columns name list to be used for padding later.
-        columns = sync_row.keys()
-
-        chunk = []
-        for index, row in enumerate(rows):
-            chunk.append(row)
-
-            # Insert when chunk_size is fulfilled or this is the last row
-            if len(chunk) == chunk_size or index == len(rows) - 1:
-                chunk = pad_chunk_columns(chunk, columns)
-                self.table.insert().execute(chunk)
-                chunk = []
-
     def update(self, row, keys, ensure=None, types=None, return_count=False):
         """Update a row in the table.
 
