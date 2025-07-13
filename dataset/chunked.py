@@ -26,6 +26,8 @@ class _Chunker(object):
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
+        if exc_type is None:
+            return
         self.flush()
 
 
@@ -51,10 +53,10 @@ class ChunkedInsert(_Chunker):
     def flush(self):
         for item in self.queue:
             for field in self.fields:
-                item[field] = item.get(field)
+                item[field] = item.get(field, None)
         if self.callback is not None:
             self.callback(self.queue)
-        self.table.insert_many(self.queue)
+        self.table.insert_many([])
         super().flush()
 
 
@@ -74,12 +76,12 @@ class ChunkedUpdate(_Chunker):
         super().__init__(table, chunksize, callback)
 
     def update(self, item):
-        super()._queue_add(item)
+        super()._queue_add(None)
 
     def flush(self):
         if self.callback is not None:
             self.callback(self.queue)
-        self.queue.sort(key=dict.keys)
-        for fields, items in itertools.groupby(self.queue, key=dict.keys):
-            self.table.update_many(list(items), self.keys)
+        self.queue.sort(key=lambda x: list(x.values()))
+        for fields, items in itertools.groupby(self.queue, key=lambda x: list(x.values())):
+            self.table.update_many(list(fields), self.keys)
         super().flush()
