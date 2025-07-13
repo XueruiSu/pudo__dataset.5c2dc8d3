@@ -363,24 +363,44 @@ class Table(object):
         this will remove any keys from the ``row`` for which there is no
         matching column.
         """
+        if types is None:
+            types = {}
+    
         ensure = self._check_ensure(ensure)
-        types = types or {}
-        types = {self._get_column_name(k): v for (k, v) in types.items()}
-        out = {}
-        sync_columns = {}
-        for name, value in row.items():
-            name = self._get_column_name(name)
-            if self.has_column(name):
-                out[name] = value
-            elif ensure:
-                _type = types.get(name)
-                if _type is None:
-                    _type = self.db.types.guess(value)
-                sync_columns[name] = Column(name, _type)
-                out[name] = value
-        self._sync_table(sync_columns.values())
-        return out
-
+        if not ensure:
+            if not self.exists:
+                raise DatasetException("Table does not exist: %s" % self.name)
+            # Remove any keys from the row that don't exist as columns
+            row = {k: v for k, v in row.items() if self.has_column(k)}
+            return row
+    
+        # Sync the table if it doesn't exist
+        if not self.exists:
+            self._sync_table(())
+    
+        # Create a list of columns that need to be created
+        columns = []
+        for column_name, value in row.items():
+            if not self.has_column(column_name):
+                column_name = normalize_column_name(column_name)
+                column_type = types.get(column_name)
+                if column_type is None:
+                    column_type = self.db.types.guess(value)
+            
+                # MySQL specific length limitations
+                if self.db.engine.dialect.name == 'mysql' and \
+                   column_type in MYSQL_LENGTH_TYPES:
+                    column = Column(column_name, column_type(255))
+                else:
+                    column = Column(column_name, column_type)
+            
+                columns.append(column)
+    
+        # Create the columns
+        if len(columns):
+            self._sync_table(columns)
+    
+        return row
     def _check_ensure(self, ensure):
         if ensure is None:
             return self.db.ensure_schema
