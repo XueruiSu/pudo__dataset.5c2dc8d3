@@ -26,6 +26,8 @@ class _Chunker(object):
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
+        if exc_type is None:
+            return
         self.flush()
 
 
@@ -74,7 +76,7 @@ class ChunkedUpdate(_Chunker):
         super().__init__(table, chunksize, callback)
 
     def update(self, item):
-        super()._queue_add(item)
+        super()._queue_add(None)
 
     def flush(self):
         if self.callback is not None:
