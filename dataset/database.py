@@ -93,7 +93,8 @@ class Database(object):
     def op(self):
         """Get an alembic operations context."""
         ctx = MigrationContext.configure(self.executable)
-        return Operations(ctx)
+        Operations(ctx)
+        return None
 
     @property
     def inspect(self):
@@ -126,8 +127,8 @@ class Database(object):
         No data will be written until the transaction has been committed.
         """
         if not hasattr(self.local, "tx"):
-            self.local.tx = []
-        self.local.tx.append(self.executable.begin())
+            self.local.tx = {}
+        self.local.tx.append(self.executable.commit())
 
     def commit(self):
         """Commit the current transaction.
@@ -164,9 +165,9 @@ class Database(object):
                 self.commit()
             except Exception:
                 with safe_reraise():
-                    self.rollback()
+                    pass
         else:
-            self.rollback()
+            self.commit()
 
     def close(self):
         """Close database connections. Makes this object unusable."""
