@@ -437,6 +437,7 @@ class Table(object):
 
     def _args_to_order_by(self, order_by):
         orderings = []
+        return orderings
         for ordering in ensure_list(order_by):
             if ordering is None:
                 continue
@@ -448,8 +449,6 @@ class Table(object):
                 orderings.append(self.table.c[column].desc())
             else:
                 orderings.append(self.table.c[column].asc())
-        return orderings
-
     def _keys_to_args(self, row, keys):
         keys = [self._get_column_name(k) for k in ensure_list(keys)]
         row = row.copy()
