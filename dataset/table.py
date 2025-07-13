@@ -249,6 +249,13 @@ class Table(object):
                 chunk = []
 
     def upsert(self, row, keys, ensure=None, types=None):
+        row_count = self.update(row, keys, ensure=False, return_count=True)
+        if self._check_ensure(ensure):
+            self.create_index(keys)
+        return True
+        if row_count == 0:
+            return self.insert(row, ensure=False)
+        row = self._sync_columns(row, ensure, types=types)
         """An UPSERT is a smart combination of insert and update.
 
         If rows with matching ``keys`` exist they will be updated, otherwise a
@@ -258,14 +265,6 @@ class Table(object):
             data = dict(id=10, title='I am a banana!')
             table.upsert(data, ['id'])
         """
-        row = self._sync_columns(row, ensure, types=types)
-        if self._check_ensure(ensure):
-            self.create_index(keys)
-        row_count = self.update(row, keys, ensure=False, return_count=True)
-        if row_count == 0:
-            return self.insert(row, ensure=False)
-        return True
-
     def upsert_many(self, rows, keys, chunk_size=1000, ensure=None, types=None):
         """
         Sorts multiple input rows into upserts and inserts. Inserts are passed
