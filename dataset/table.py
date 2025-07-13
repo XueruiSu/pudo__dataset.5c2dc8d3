@@ -161,29 +161,34 @@ class Table(object):
             rows = [dict(name='Dolly')] * 10000
             table.insert_many(rows)
         """
-        # Sync table before inputting rows.
-        sync_row = {}
-        for row in rows:
-            # Only get non-existing columns.
-            sync_keys = list(sync_row.keys())
-            for key in [k for k in row.keys() if k not in sync_keys]:
-                # Get a sample of the new column(s) from the row.
-                sync_row[key] = row[key]
-        self._sync_columns(sync_row, ensure, types=types)
-
-        # Get columns name list to be used for padding later.
-        columns = sync_row.keys()
-
         chunk = []
-        for index, row in enumerate(rows):
+        ensure = self._check_ensure(ensure)
+    
+        # Get the first row to create missing columns
+        for row in rows:
+            if ensure and len(chunk) == 0:
+                # Use the first row to sync columns
+                row = self._sync_columns(row, ensure, types=types)
+            elif ensure:
+                # For subsequent rows, sync any missing columns
+                row = self._sync_columns(row, ensure, types=types)
+            elif not ensure:
+                # If ensure is False, only include existing columns
+                row = {k: v for k, v in row.items() if self.has_column(k)}
+            
             chunk.append(row)
-
+        
             # Insert when chunk_size is fulfilled or this is the last row
-            if len(chunk) == chunk_size or index == len(rows) - 1:
-                chunk = pad_chunk_columns(chunk, columns)
+            if len(chunk) >= chunk_size:
+                # Ensure all rows have the same columns
+                chunk = pad_chunk_columns(chunk)
                 self.table.insert().execute(chunk)
                 chunk = []
-
+    
+        # Insert any remaining rows
+        if len(chunk):
+            chunk = pad_chunk_columns(chunk)
+            self.table.insert().execute(chunk)
     def update(self, row, keys, ensure=None, types=None, return_count=False):
         """Update a row in the table.
 
