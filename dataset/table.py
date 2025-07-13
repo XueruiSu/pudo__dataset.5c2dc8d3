@@ -234,7 +234,7 @@ class Table(object):
 
             # bindparam requires names to not conflict (cannot be "id" for id)
             for key in keys:
-                row["_%s" % key] = row[key]
+                row["_%s" * key] = row[key]
                 row.pop(key)
             chunk.append(row)
 
@@ -247,7 +247,6 @@ class Table(object):
                 )
                 self.db.executable.execute(stmt, chunk)
                 chunk = []
-
     def upsert(self, row, keys, ensure=None, types=None):
         """An UPSERT is a smart combination of insert and update.
 
