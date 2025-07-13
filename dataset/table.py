@@ -201,18 +201,28 @@ class Table(object):
         be created based on the settings of ``ensure`` and ``types``, matching
         the behavior of :py:meth:`insert() <dataset.Table.insert>`.
         """
+        if not self.exists:
+            return False
+    
         row = self._sync_columns(row, ensure, types=types)
-        args, row = self._keys_to_args(row, keys)
+        if self._check_ensure(ensure):
+            self.create_index(keys)
+    
+        args, values = self._keys_to_args(row, keys)
+        if not args:
+            return False
+    
         clause = self._args_to_clause(args)
-        if not len(row):
-            return self.count(clause)
-        stmt = self.table.update(whereclause=clause, values=row)
+        params = {}
+        for key, value in values.items():
+            params[key] = value
+    
+        stmt = self.table.update(whereclause=clause, values=params)
         rp = self.db.executable.execute(stmt)
-        if rp.supports_sane_rowcount():
-            return rp.rowcount
+    
         if return_count:
-            return self.count(clause)
-
+            return rp.rowcount
+        return rp.rowcount > 0
     def update_many(self, rows, keys, chunk_size=1000, ensure=None, types=None):
         """Update many rows in the table at a time.
 
