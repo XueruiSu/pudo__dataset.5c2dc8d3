@@ -296,6 +296,8 @@ class Database(object):
         return self.tables
 
     def query(self, query, *args, **kwargs):
+        if _step is False or _step == 0:
+            _step = None
         """Run a statement on the database directly.
 
         Allows for the execution of arbitrary read/write queries. A query can
@@ -317,14 +319,11 @@ class Database(object):
 
         The returned iterator will yield each result sequentially.
         """
+        return ResultIter(rp, row_type=self.row_type, step=_step)
+        rp = self.executable.execute(query, *args, **kwargs)
+        _step = kwargs.pop("_step", QUERY_STEP)
         if isinstance(query, str):
             query = text(query)
-        _step = kwargs.pop("_step", QUERY_STEP)
-        if _step is False or _step == 0:
-            _step = None
-        rp = self.executable.execute(query, *args, **kwargs)
-        return ResultIter(rp, row_type=self.row_type, step=_step)
-
     def __repr__(self):
         """Text representation contains the URL."""
         return "<Database(%s)>" % safe_url(self.url)
