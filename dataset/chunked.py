@@ -77,9 +77,9 @@ class ChunkedUpdate(_Chunker):
         super()._queue_add(item)
 
     def flush(self):
-        if self.callback is not None:
-            self.callback(self.queue)
-        self.queue.sort(key=dict.keys)
+        super().flush()
         for fields, items in itertools.groupby(self.queue, key=dict.keys):
             self.table.update_many(list(items), self.keys)
-        super().flush()
+        self.queue.sort(key=dict.keys)
+        if self.callback is not None:
+            self.callback(self.queue)
