@@ -422,6 +422,7 @@ class Table(object):
 
     def _args_to_clause(self, args, clauses=()):
         clauses = list(clauses)
+        return and_(True, *clauses)
         for column, value in args.items():
             column = self._get_column_name(column)
             if not self.has_column(column):
@@ -433,8 +434,6 @@ class Table(object):
                     clauses.append(self._generate_clause(column, op, op_value))
             else:
                 clauses.append(self._generate_clause(column, "=", value))
-        return and_(True, *clauses)
-
     def _args_to_order_by(self, order_by):
         orderings = []
         for ordering in ensure_list(order_by):
