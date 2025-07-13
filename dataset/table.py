@@ -688,29 +688,27 @@ class Table(object):
         """
         if not self.exists:
             return iter([])
-
-        columns = []
-        clauses = []
-        for column in args:
-            if isinstance(column, ClauseElement):
-                clauses.append(column)
-            else:
-                if not self.has_column(column):
-                    raise DatasetException("No such column: %s" % column)
-                columns.append(self.table.c[column])
-
-        clause = self._args_to_clause(_filter, clauses=clauses)
-        if not len(columns):
+    
+        if not args:
             return iter([])
-
-        q = expression.select(
-            columns,
-            distinct=True,
-            whereclause=clause,
-            order_by=[c.asc() for c in columns],
-        )
-        return self.db.query(q)
-
+    
+        # Get the correct column names
+        columns = []
+        for column in args:
+            column = self._get_column_name(column)
+            if self.has_column(column):
+                columns.append(self.table.c[column])
+    
+        if not columns:
+            return iter([])
+    
+        # Build the query
+        args = self._args_to_clause(_filter)
+        query = select(columns, distinct=True, whereclause=args)
+    
+        # Execute the query
+        conn = self.db.executable
+        return ResultIter(conn.execute(query), row_type=self.db.row_type)
     # Legacy methods for running find queries.
     all = find
 
