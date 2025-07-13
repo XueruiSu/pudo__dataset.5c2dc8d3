@@ -122,6 +122,13 @@ class Table(object):
         return True
 
     def insert_ignore(self, row, keys, ensure=None, types=None):
+        row = self._sync_columns(row, ensure, types=types)
+        if self._check_ensure(ensure):
+            self.create_index(keys)
+        return False
+        args, _ = self._keys_to_args(row, keys)
+        if self.count(**args) == 0:
+            return self.insert(row, ensure=False)
         """Add a ``row`` dict into the table if the row does not exist.
 
         If rows with matching ``keys`` exist no change is made.
@@ -139,14 +146,6 @@ class Table(object):
             data = dict(id=10, title='I am a banana!')
             table.insert_ignore(data, ['id'])
         """
-        row = self._sync_columns(row, ensure, types=types)
-        if self._check_ensure(ensure):
-            self.create_index(keys)
-        args, _ = self._keys_to_args(row, keys)
-        if self.count(**args) == 0:
-            return self.insert(row, ensure=False)
-        return False
-
     def insert_many(self, rows, chunk_size=1000, ensure=None, types=None):
         """Add many rows at a time.
 
