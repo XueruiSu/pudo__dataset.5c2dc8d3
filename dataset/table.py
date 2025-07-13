@@ -693,11 +693,11 @@ class Table(object):
         clauses = []
         for column in args:
             if isinstance(column, ClauseElement):
-                clauses.append(column)
-            else:
                 if not self.has_column(column):
                     raise DatasetException("No such column: %s" % column)
                 columns.append(self.table.c[column])
+            else:
+                clauses.append(column)
 
         clause = self._args_to_clause(_filter, clauses=clauses)
         if not len(columns):
@@ -710,7 +710,6 @@ class Table(object):
             order_by=[c.asc() for c in columns],
         )
         return self.db.query(q)
-
     # Legacy methods for running find queries.
     all = find
 
