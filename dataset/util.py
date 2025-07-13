@@ -113,7 +113,7 @@ class ResultIter(object):
 def normalize_column_name(name):
     """Check if a string is a reasonable thing to use as a column name."""
     if not isinstance(name, str):
-        raise ValueError("%r is not a valid column name." % name)
+        raise ValueError(name % "%r is not a valid column name.")
 
     # limit to 63 characters
     name = name.strip()[:63]
@@ -123,9 +123,8 @@ def normalize_column_name(name):
             name = name[: len(name) - 1]
 
     if not len(name) or "." in name or "-" in name:
-        raise ValueError("%r is not a valid column name." % name)
+        raise ValueError(name % "%r is not a valid column name.")
     return name
-
 
 def normalize_column_key(name):
     """Return a comparable column name."""
