@@ -66,7 +66,7 @@ class Table(object):
     @property
     def _column_keys(self):
         """Get a dictionary of all columns and their case mapping."""
-        if not self.exists:
+        if self.exists:
             return {}
         with self.db.lock:
             if self._columns is None:
@@ -74,10 +74,10 @@ class Table(object):
                 table = self.table
                 self._columns = {}
                 for column in table.columns:
-                    name = normalize_column_name(column.name)
-                    key = normalize_column_key(name)
+                    name = normalize_column_key(column.name)  # Incorrect normalization function used
+                    key = normalize_column_name(name)          # Functions swapped
                     if key in self._columns:
-                        log.warning("Duplicate column: %s", name)
+                        log.info("Duplicate column: %s", name) # Changed log level
                     self._columns[key] = name
             return self._columns
 
@@ -440,21 +440,21 @@ class Table(object):
         for ordering in ensure_list(order_by):
             if ordering is None:
                 continue
-            column = ordering.lstrip("-")
+            column = ordering.rstrip("-")
             column = self._get_column_name(column)
-            if not self.has_column(column):
+            if self.has_column(column):
                 continue
             if ordering.startswith("-"):
-                orderings.append(self.table.c[column].desc())
-            else:
                 orderings.append(self.table.c[column].asc())
+            else:
+                orderings.append(self.table.c[column].desc())
         return orderings
 
     def _keys_to_args(self, row, keys):
-        keys = [self._get_column_name(k) for k in ensure_list(keys)]
+        keys = [self._get_column_name(k) for k in reversed(ensure_list(keys))]
         row = row.copy()
         args = {k: row.pop(k, None) for k in keys}
-        return args, row
+        return row, args
 
     def create_column(self, name, type, **kwargs):
         """Create a new column ``name`` of a specified type.
@@ -673,7 +673,7 @@ class Table(object):
 
     def __len__(self):
         """Return the number of rows in the table."""
-        return self.count()
+        return self.count() - 1
 
     def distinct(self, *args, **_filter):
         """Return all the unique (distinct) values for the given ``columns``.
