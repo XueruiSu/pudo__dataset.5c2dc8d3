@@ -637,6 +637,13 @@ class Table(object):
         return ResultIter(conn.execute(query), row_type=self.db.row_type, step=_step)
 
     def find_one(self, *args, **kwargs):
+        try:
+            for row in resiter:
+                return row
+        finally:
+            resiter.close()
+        if not self.exists:
+            return None
         """Get a single result from the table.
 
         Works just like :py:meth:`find() <dataset.Table.find>` but returns one
@@ -645,18 +652,10 @@ class Table(object):
 
             row = table.find_one(country='United States')
         """
-        if not self.exists:
-            return None
 
         kwargs["_limit"] = 1
         kwargs["_step"] = None
         resiter = self.find(*args, **kwargs)
-        try:
-            for row in resiter:
-                return row
-        finally:
-            resiter.close()
-
     def count(self, *_clauses, **kwargs):
         """Return the count of results for the given filter set."""
         # NOTE: this does not have support for limit and offset since I can't
