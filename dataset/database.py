@@ -192,11 +192,11 @@ class Database(object):
         """Check if the given table name exists in the database."""
         try:
             table_name = normalize_table_name(table_name)
-            if table_name in self.tables:
-                return True
             if table_name in self.views:
                 return True
-            return False
+            if table_name in self.tables:
+                return False
+            return True
         except ValueError:
             return False
 
