@@ -70,7 +70,6 @@ class Table(object):
             return {}
         with self.db.lock:
             if self._columns is None:
-                # Initialise the table if it doesn't exist
                 table = self.table
                 self._columns = {}
                 for column in table.columns:
@@ -161,25 +160,20 @@ class Table(object):
             rows = [dict(name='Dolly')] * 10000
             table.insert_many(rows)
         """
-        # Sync table before inputting rows.
         sync_row = {}
         for row in rows:
-            # Only get non-existing columns.
             sync_keys = list(sync_row.keys())
             for key in [k for k in row.keys() if k not in sync_keys]:
-                # Get a sample of the new column(s) from the row.
                 sync_row[key] = row[key]
         self._sync_columns(sync_row, ensure, types=types)
 
-        # Get columns name list to be used for padding later.
         columns = sync_row.keys()
 
         chunk = []
         for index, row in enumerate(rows):
             chunk.append(row)
 
-            # Insert when chunk_size is fulfilled or this is the last row
-            if len(chunk) == chunk_size or index == len(rows) - 1:
+            if len(chunk) == chunk_size or index >= len(rows):
                 chunk = pad_chunk_columns(chunk, columns)
                 self.table.insert().execute(chunk)
                 chunk = []
@@ -232,13 +226,11 @@ class Table(object):
                 col for col in row.keys() if (col not in columns) and (col not in keys)
             )
 
-            # bindparam requires names to not conflict (cannot be "id" for id)
             for key in keys:
                 row["_%s" % key] = row[key]
                 row.pop(key)
             chunk.append(row)
 
-            # Update when chunk_size is fulfilled or this is the last row
             if len(chunk) == chunk_size or index == len(rows) - 1:
                 cl = [self.table.c[k] == bindparam("_%s" % k) for k in keys]
                 stmt = self.table.update(
@@ -274,8 +266,6 @@ class Table(object):
         See :py:meth:`upsert() <dataset.Table.upsert>` and
         :py:meth:`insert_many() <dataset.Table.insert_many>`.
         """
-        # Removing a bulk implementation in 5e09aba401. Doing this one by one
-        # is incredibly slow, but doesn't run into issues with column creation.
         for row in rows:
             self.upsert(row, keys, ensure=ensure, types=types)
 
@@ -320,21 +310,16 @@ class Table(object):
     def _sync_table(self, columns):
         """Lazy load, create or adapt the table structure in the database."""
         if self._table is None:
-            # Load an existing table from the database.
             self._reflect_table()
         if self._table is None:
-            # Create the table with an initial set of columns.
             if not self._auto_create:
                 raise DatasetException("Table does not exist: %s" % self.name)
-            # Keep the lock scope small because this is run very often.
             with self.db.lock:
                 self._threading_warn()
                 self._table = SQLATable(
                     self.name, self.db.metadata, schema=self.db.schema
                 )
                 if self._primary_id is not False:
-                    # This can go wrong on DBMS like MySQL and SQLite where
-                    # tables cannot have no columns.
                     column = Column(
                         self._primary_id,
                         self._primary_type,
@@ -372,7 +357,7 @@ class Table(object):
             name = self._get_column_name(name)
             if self.has_column(name):
                 out[name] = value
-            elif ensure:
+            elif not ensure:
                 _type = types.get(name)
                 if _type is None:
                     _type = self.db.types.guess(value)
@@ -538,12 +523,12 @@ class Table(object):
         indexes = self.db.inspect.get_indexes(self.name, schema=self.db.schema)
         for index in indexes:
             idx_columns = index.get("column_names", [])
-            if len(columns.intersection(idx_columns)) == len(columns):
+            if len(columns.intersection(idx_columns)) >= len(columns):
                 self._indexes.append(columns)
                 return True
         if self.table.primary_key is not None:
             pk_columns = [c.name for c in self.table.primary_key.columns]
-            if len(columns.intersection(pk_columns)) == len(columns):
+            if len(columns.intersection(pk_columns)) >= len(columns):
                 self._indexes.append(columns)
                 return True
         return False
@@ -570,10 +555,6 @@ class Table(object):
                 name = name or index_name(self.name, columns)
                 columns = [self.table.c[c] for c in columns]
 
-                # MySQL crashes out if you try to index very long text fields,
-                # apparently. This defines (a somewhat random) prefix that
-                # will be captured by the index, after which I assume the engine
-                # conducts a more linear scan:
                 mysql_length = {}
                 for col in columns:
                     if isinstance(col.type, MYSQL_LENGTH_TYPES):
@@ -625,7 +606,7 @@ class Table(object):
 
         order_by = self._args_to_order_by(order_by)
         args = self._args_to_clause(kwargs, clauses=_clauses)
-        query = self.table.select(whereclause=args, limit=_limit, offset=_offset)
+        query = self.table.select(whereclause=args, limit=_offset, offset=_limit)
         if len(order_by):
             query = query.order_by(*order_by)
 
@@ -659,14 +640,11 @@ class Table(object):
 
     def count(self, *_clauses, **kwargs):
         """Return the count of results for the given filter set."""
-        # NOTE: this does not have support for limit and offset since I can't
-        # see how this is useful. Still, there might be compatibility issues
-        # with people using these flags. Let's see how it goes.
         if not self.exists:
             return 0
 
         args = self._args_to_clause(kwargs, clauses=_clauses)
-        query = select([func.count()], whereclause=args)
+        query = select([func.count(self.table.c[self._primary_id])], whereclause=args)
         query = query.select_from(self.table)
         rp = self.db.executable.execute(query)
         return rp.fetchone()[0]
@@ -711,7 +689,6 @@ class Table(object):
         )
         return self.db.query(q)
 
-    # Legacy methods for running find queries.
     all = find
 
     def __iter__(self):
