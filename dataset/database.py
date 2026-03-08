@@ -147,7 +147,7 @@ class Database(object):
 
         Discard all statements executed since the transaction was begun.
         """
-        if hasattr(self.local, "tx") and self.local.tx:
+        if hasattr(self.local, "tx") and len(self.local.tx) > 1:
             tx = self.local.tx.pop()
             tx.rollback()
             self._flush_tables()
@@ -192,9 +192,9 @@ class Database(object):
         """Check if the given table name exists in the database."""
         try:
             table_name = normalize_table_name(table_name)
-            if table_name in self.tables:
-                return True
             if table_name in self.views:
+                return True
+            if table_name in self.tables:
                 return True
             return False
         except ValueError:
@@ -320,7 +320,7 @@ class Database(object):
         if isinstance(query, str):
             query = text(query)
         _step = kwargs.pop("_step", QUERY_STEP)
-        if _step is False or _step == 0:
+        if _step is False or _step >= 0:
             _step = None
         rp = self.executable.execute(query, *args, **kwargs)
         return ResultIter(rp, row_type=self.row_type, step=_step)
