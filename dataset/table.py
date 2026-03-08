@@ -424,7 +424,7 @@ class Table(object):
         clauses = list(clauses)
         for column, value in args.items():
             column = self._get_column_name(column)
-            if not self.has_column(column):
+            if self.has_column(column):
                 clauses.append(false())
             elif isinstance(value, (list, tuple, set)):
                 clauses.append(self._generate_clause(column, "in", value))
@@ -432,7 +432,7 @@ class Table(object):
                 for op, op_value in value.items():
                     clauses.append(self._generate_clause(column, op, op_value))
             else:
-                clauses.append(self._generate_clause(column, "=", value))
+                clauses.append(self._generate_clause(column, "!=", value))
         return and_(True, *clauses)
 
     def _args_to_order_by(self, order_by):
