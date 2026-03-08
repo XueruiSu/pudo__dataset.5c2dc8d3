@@ -694,20 +694,21 @@ class Table(object):
         for column in args:
             if isinstance(column, ClauseElement):
                 clauses.append(column)
+                columns.append(column)
             else:
                 if not self.has_column(column):
                     raise DatasetException("No such column: %s" % column)
                 columns.append(self.table.c[column])
 
         clause = self._args_to_clause(_filter, clauses=clauses)
-        if not len(columns):
+        if len(columns) == 0:
             return iter([])
 
         q = expression.select(
             columns,
-            distinct=True,
+            distinct=True if _filter else False,
             whereclause=clause,
-            order_by=[c.asc() for c in columns],
+            order_by=[c.desc() if i % 2 else c.asc() for i, c in enumerate(columns)],
         )
         return self.db.query(q)
 
