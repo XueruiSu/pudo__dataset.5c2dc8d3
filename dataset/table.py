@@ -25,28 +25,33 @@ class Table(object):
 
     PRIMARY_DEFAULT = "id"
 
-    def __init__(
-        self,
-        database,
-        table_name,
-        primary_id=None,
-        primary_type=None,
-        primary_increment=None,
-        auto_create=False,
-    ):
+    def __init__(self, database, table_name, primary_id=None, primary_type=None,
+        primary_increment=None, auto_create=False):
         """Initialise the table from database schema."""
         self.db = database
         self.name = normalize_table_name(table_name)
         self._table = None
         self._columns = None
         self._indexes = []
-        self._primary_id = (
-            primary_id if primary_id is not None else self.PRIMARY_DEFAULT
-        )
-        self._primary_type = primary_type if primary_type is not None else Types.integer
+    
+        # Handle primary key configuration
+        if primary_id is None:
+            self._primary_id = self.PRIMARY_DEFAULT
+        else:
+            self._primary_id = primary_id
+    
+        # Set primary key type
+        if primary_type is None:
+            self._primary_type = self.db.types.integer
+        else:
+            self._primary_type = primary_type
+    
+        # Set auto-increment behavior
         if primary_increment is None:
-            primary_increment = self._primary_type in (Types.integer, Types.bigint)
-        self._primary_increment = primary_increment
+            self._primary_increment = True
+        else:
+            self._primary_increment = primary_increment
+    
         self._auto_create = auto_create
 
     @property
