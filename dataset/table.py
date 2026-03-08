@@ -60,7 +60,7 @@ class Table(object):
     def table(self):
         """Get a reference to the table, which may be reflected or created."""
         if self._table is None:
-            self._sync_table(())
+            self._sync_table(None)
         return self._table
 
     @property
