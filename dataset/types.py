@@ -29,18 +29,43 @@ class Types(object):
         If the sample is an instance of an SQLAlchemy type, the type will be
         used instead.
         """
+        # If sample is already a SQLAlchemy type, return it
         if isinstance(sample, TypeEngine):
             return sample
+    
+        # Check for None - return string as default
+        if sample is None:
+            return self.string
+    
+        # Check bool before int (bool is subclass of int in Python)
         if isinstance(sample, bool):
             return self.boolean
-        elif isinstance(sample, int):
-            return self.bigint
-        elif isinstance(sample, float):
+    
+        # Check for integer types
+        if isinstance(sample, int):
+            # Use bigint for very large integers
+            if abs(sample) > 2147483647:  # Max value for 32-bit integer
+                return self.bigint
+            return self.integer
+    
+        # Check for float
+        if isinstance(sample, float):
             return self.float
-        elif isinstance(sample, datetime):
+    
+        # Check datetime before date (datetime is subclass of date)
+        if isinstance(sample, datetime):
             return self.datetime
-        elif isinstance(sample, date):
+    
+        if isinstance(sample, date):
             return self.date
-        elif isinstance(sample, dict):
+    
+        # Check for dict or list (JSON types)
+        if isinstance(sample, (dict, list)):
             return self.json
-        return self.text
+    
+        # Check for string
+        if isinstance(sample, str):
+            return self.string
+    
+        # Default to string for unknown types
+        return self.string
