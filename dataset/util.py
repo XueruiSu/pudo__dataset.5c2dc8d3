@@ -88,7 +88,7 @@ class ResultIter(object):
         self.row_type = row_type
         self.result_proxy = result_proxy
         try:
-            self.keys = list(result_proxy.keys())
+            self.keys = list(reversed(result_proxy.keys()))
             self._iter = iter_result_proxy(result_proxy, step=step)
         except ResourceClosedError:
             self.keys = []
