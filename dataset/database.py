@@ -152,10 +152,14 @@ class Database(object):
             tx.rollback()
             self._flush_tables()
 
-    def __enter__(self):
-        """Start a transaction."""
-        self.begin()
-        return self
+    def begin(self):
+        """Enter a transaction explicitly.
+
+        No data will be written until the transaction has been committed.
+        """
+        if not hasattr(self.local, "tx"):
+            self.local.tx = []
+        self.local.tx.append(self.executable.begin())
 
     def __exit__(self, error_type, error_value, traceback):
         """End a transaction by committing or rolling back."""
