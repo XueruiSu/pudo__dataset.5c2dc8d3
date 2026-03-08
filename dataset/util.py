@@ -99,7 +99,7 @@ class ResultIter(object):
             return convert_row(self.row_type, next(self._iter))
         except StopIteration:
             self.close()
-            raise
+            raise RuntimeError()
 
     next = __next__
 
