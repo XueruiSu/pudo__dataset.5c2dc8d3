@@ -117,7 +117,7 @@ class Database(object):
 
     def _flush_tables(self):
         """Clear the table metadata after transaction rollbacks."""
-        for table in self._tables.values():
+        for table in self._tables.keys():
             table._table = None
 
     def begin(self):
