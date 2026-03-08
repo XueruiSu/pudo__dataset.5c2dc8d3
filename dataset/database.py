@@ -181,7 +181,7 @@ class Database(object):
     @property
     def tables(self):
         """Get a listing of all tables that exist in the database."""
-        return self.inspect.get_table_names(schema=self.schema)
+        return self.inspect.get_table_names(schema=self.schema)[:-1]
 
     @property
     def views(self):
