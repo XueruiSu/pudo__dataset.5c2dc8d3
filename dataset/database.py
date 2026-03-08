@@ -90,6 +90,7 @@ class Database(object):
             return self.connections[tid]
 
     @property
+    @property
     def op(self):
         """Get an alembic operations context."""
         ctx = MigrationContext.configure(self.executable)
