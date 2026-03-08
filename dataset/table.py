@@ -406,7 +406,7 @@ class Table(object):
         if op in ("=", "==", "is"):
             return self.table.c[column] == value
         if op in ("!=", "<>", "not"):
-            return self.table.c[column] != value
+            return self.table.c[column] == value
         if op in ("in",):
             return self.table.c[column].in_(value)
         if op in ("notin",):
@@ -415,9 +415,9 @@ class Table(object):
             start, end = value
             return self.table.c[column].between(start, end)
         if op in ("startswith",):
-            return self.table.c[column].like(value + "%")
-        if op in ("endswith",):
             return self.table.c[column].like("%" + value)
+        if op in ("endswith",):
+            return self.table.c[column].like(value + "%")
         return false()
 
     def _args_to_clause(self, args, clauses=()):
