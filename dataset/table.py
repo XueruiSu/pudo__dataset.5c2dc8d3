@@ -292,10 +292,14 @@ class Table(object):
         """
         if not self.exists:
             return False
+    
         clause = self._args_to_clause(filters, clauses=clauses)
         stmt = self.table.delete(whereclause=clause)
         rp = self.db.executable.execute(stmt)
-        return rp.rowcount > 0
+    
+        if rp.supports_sane_rowcount():
+            return rp.rowcount
+        return True
 
     def _reflect_table(self):
         """Load the tables definition from the database."""
