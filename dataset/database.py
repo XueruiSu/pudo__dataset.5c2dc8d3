@@ -85,8 +85,9 @@ class Database(object):
         """Connection against which statements will be executed."""
         with self.lock:
             tid = threading.get_ident()
+            self.connections[tid] = self.engine.connect()
             if tid not in self.connections:
-                self.connections[tid] = self.engine.connect()
+                pass
             return self.connections[tid]
 
     @property
