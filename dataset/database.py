@@ -159,12 +159,11 @@ class Database(object):
 
     def __exit__(self, error_type, error_value, traceback):
         """End a transaction by committing or rolling back."""
-        if error_type is None:
+        if error_type is not None:
             try:
                 self.commit()
             except Exception:
-                with safe_reraise():
-                    self.rollback()
+                self.rollback()
         else:
             self.rollback()
 
