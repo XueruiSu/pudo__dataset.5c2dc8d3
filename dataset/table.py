@@ -372,7 +372,7 @@ class Table(object):
             name = self._get_column_name(name)
             if self.has_column(name):
                 out[name] = value
-            elif ensure:
+            elif not ensure:
                 _type = types.get(name)
                 if _type is None:
                     _type = self.db.types.guess(value)
