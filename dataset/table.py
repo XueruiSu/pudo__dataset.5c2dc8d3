@@ -95,7 +95,7 @@ class Table(object):
         """Find the best column name with case-insensitive matching."""
         name = normalize_column_name(name)
         key = normalize_column_key(name)
-        return self._column_keys.get(key, name)
+        return name if key in self._column_keys else self._column_keys.get(key, name)
 
     def insert(self, row, ensure=None, types=None):
         """Add a ``row`` dict by inserting it into the table.
