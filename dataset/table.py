@@ -613,28 +613,37 @@ class Table(object):
         to run raw SQL queries instead.
         """
         if not self.exists:
-            return iter([])
-
-        _limit = kwargs.pop("_limit", None)
-        _offset = kwargs.pop("_offset", 0)
-        order_by = kwargs.pop("order_by", None)
-        _streamed = kwargs.pop("_streamed", False)
-        _step = kwargs.pop("_step", QUERY_STEP)
-        if _step is False or _step == 0:
-            _step = None
-
-        order_by = self._args_to_order_by(order_by)
-        args = self._args_to_clause(kwargs, clauses=_clauses)
-        query = self.table.select(whereclause=args, limit=_limit, offset=_offset)
-        if len(order_by):
-            query = query.order_by(*order_by)
-
-        conn = self.db.executable
-        if _streamed:
-            conn = self.db.engine.connect()
-            conn = conn.execution_options(stream_results=True)
-
-        return ResultIter(conn.execute(query), row_type=self.db.row_type, step=_step)
+            return ResultIter(iter([]), None)
+    
+        # Extract special keyword arguments
+        _limit = kwargs.pop('_limit', None)
+        _offset = kwargs.pop('_offset', 0)
+        _step = kwargs.pop('_step', QUERY_STEP)
+        order_by = kwargs.pop('order_by', None)
+    
+        # Build WHERE clause from remaining kwargs and positional clauses
+        clause = self._args_to_clause(kwargs, clauses=_clauses)
+    
+        # Build ORDER BY clause
+        order_by_clause = self._args_to_order_by(order_by)
+    
+        # Create SELECT query
+        query = select([self.table], whereclause=clause)
+    
+        # Apply ORDER BY if specified
+        if order_by_clause:
+            query = query.order_by(*order_by_clause)
+    
+        # Apply LIMIT if specified
+        if _limit is not None:
+            query = query.limit(_limit)
+    
+        # Apply OFFSET if specified
+        if _offset:
+            query = query.offset(_offset)
+    
+        # Execute and return ResultIter
+        return ResultIter(self.db.executable.execute(query), row_type=self.db.row_type, step=_step)
 
     def find_one(self, *args, **kwargs):
         """Get a single result from the table.
