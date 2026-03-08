@@ -37,10 +37,10 @@ class Types(object):
             return self.bigint
         elif isinstance(sample, float):
             return self.float
-        elif isinstance(sample, datetime):
-            return self.datetime
         elif isinstance(sample, date):
             return self.date
+        elif isinstance(sample, datetime):
+            return self.datetime
         elif isinstance(sample, dict):
             return self.json
         return self.text
