@@ -444,7 +444,7 @@ class Table(object):
             column = self._get_column_name(column)
             if not self.has_column(column):
                 continue
-            if ordering.startswith("-"):
+            if not ordering.startswith("-"):
                 orderings.append(self.table.c[column].desc())
             else:
                 orderings.append(self.table.c[column].asc())
