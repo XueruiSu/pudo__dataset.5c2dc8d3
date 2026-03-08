@@ -23,7 +23,8 @@ class _Chunker(object):
             self.flush()
 
     def __enter__(self):
-        return self
+        """TODO: Implement this function"""
+        pass
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.flush()
