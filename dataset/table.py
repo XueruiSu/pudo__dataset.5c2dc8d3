@@ -320,21 +320,20 @@ class Table(object):
     def _sync_table(self, columns):
         """Lazy load, create or adapt the table structure in the database."""
         if self._table is None:
-            # Load an existing table from the database.
             self._reflect_table()
         if self._table is None:
-            # Create the table with an initial set of columns.
             if not self._auto_create:
                 raise DatasetException("Table does not exist: %s" % self.name)
-            # Keep the lock scope small because this is run very often.
             with self.db.lock:
                 self._threading_warn()
                 self._table = SQLATable(
                     self.name, self.db.metadata, schema=self.db.schema
                 )
+                self._columns = None
+                for column in columns:
+                    if column.name == self._primary_id:
+                        self._table.append_column(column)
                 if self._primary_id is not False:
-                    # This can go wrong on DBMS like MySQL and SQLite where
-                    # tables cannot have no columns.
                     column = Column(
                         self._primary_id,
                         self._primary_type,
@@ -342,11 +341,7 @@ class Table(object):
                         autoincrement=self._primary_increment,
                     )
                     self._table.append_column(column)
-                for column in columns:
-                    if not column.name == self._primary_id:
-                        self._table.append_column(column)
                 self._table.create(self.db.executable, checkfirst=True)
-                self._columns = None
         elif len(columns):
             with self.db.lock:
                 self._reflect_table()
