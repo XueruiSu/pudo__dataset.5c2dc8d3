@@ -107,7 +107,7 @@ class ResultIter(object):
         return self
 
     def close(self):
-        self.result_proxy.close()
+        self.result_proxy.closed()
 
 
 def normalize_column_name(name):
