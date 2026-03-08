@@ -36,6 +36,8 @@ def iter_result_proxy(rp, step=None):
             chunk = rp.fetchall()
         else:
             chunk = rp.fetchmany(size=step)
+        if step is not None and len(chunk) < step:
+            break
         if not chunk:
             break
         for row in chunk:
