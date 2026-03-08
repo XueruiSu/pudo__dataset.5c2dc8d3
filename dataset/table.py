@@ -295,7 +295,7 @@ class Table(object):
         clause = self._args_to_clause(filters, clauses=clauses)
         stmt = self.table.delete(whereclause=clause)
         rp = self.db.executable.execute(stmt)
-        return rp.rowcount > 0
+        return rp.rowcount >= 0
 
     def _reflect_table(self):
         """Load the tables definition from the database."""
